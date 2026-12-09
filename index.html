@@ -655,9 +655,6 @@
                         <button type="button" onclick="selectSpell(this, '✨ Люмос Максима за супер-організацію!')" class="spell-chip px-3 py-1.5 rounded-full bg-amber-900/10 hover:bg-amber-900/20 border border-amber-800/25 text-xs text-[#3b1c0e] transition cursor-pointer">
                             ✨ Люмос Максима за організацію!
                         </button>
-                        <button type="button" onclick="selectSpell(this, '🏆 +100 балів гуртожитку за крутість!')" class="spell-chip px-3 py-1.5 rounded-full bg-amber-900/10 hover:bg-amber-900/20 border border-amber-800/25 text-xs text-[#3b1c0e] transition cursor-pointer">
-                            🏆 +100 балів гуртожитку!
-                        </button>
                         <button type="button" onclick="selectSpell(this, '⚡ Експекто Патронум від дедлайнів!')" class="spell-chip px-3 py-1.5 rounded-full bg-amber-900/10 hover:bg-amber-900/20 border border-amber-800/25 text-xs text-[#3b1c0e] transition cursor-pointer">
                             ⚡ Експекто Патронум від дедлайнів
                         </button>
@@ -821,6 +818,70 @@
     </div>
 
     <script>
+        // === ПОСТІЙНА ЧАРІВНА МЕЛОДІЯ ПІСЛЯ ВІДКРИТТЯ ГОРЛАЧА ===
+let ambientCtx = null;
+let isMusicStarted = false;
+
+function playCelestaNote(freq, duration = 2.8, volume = 0.04) {
+  if (!ambientCtx || ambientCtx.state === 'closed') return;
+  const now = ambientCtx.currentTime;
+
+  const osc = ambientCtx.createOscillator();
+  const harmonic = ambientCtx.createOscillator();
+  const gain = ambientCtx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+
+  harmonic.type = 'triangle';
+  harmonic.frequency.setValueAtTime(freq * 2, now);
+
+  const harmGain = ambientCtx.createGain();
+  harmGain.gain.setValueAtTime(0.15, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  harmonic.connect(harmGain);
+  harmGain.connect(gain);
+  gain.connect(ambientCtx.destination);
+
+  osc.start(now);
+  harmonic.start(now);
+  osc.stop(now + duration + 0.05);
+  harmonic.stop(now + duration + 0.05);
+}
+
+function startAmbientMusic() {
+  if (!ambientCtx) {
+    ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (ambientCtx.state === 'suspended') {
+    ambientCtx.resume();
+  }
+  if (isMusicStarted) return;
+
+  isMusicStarted = true;
+  const melody = [
+    493.88, 659.25, 783.99, 739.99, 659.25, 987.77, 880.00, 739.99,
+    659.25, 783.99, 739.99, 587.33, 698.46, 493.88, 0, 0
+  ];
+  let step = 0;
+
+  setInterval(() => {
+    if (!ambientCtx) return;
+    if (ambientCtx.state === 'suspended') {
+      ambientCtx.resume();
+    }
+    const note = melody[step % melody.length];
+    if (note > 0) {
+      playCelestaNote(note, 2.8, 0.04);
+    }
+    step++;
+  }, 680);
+}
         // =====================================================================
         // 0. ВБУДОВАНА КОНСТАНТА ПІДКЛЮЧЕННЯ ДО GOOGLE ТАБЛИЦІ (SINGLE SOURCE OF TRUTH)
         // Вставте сюди посилання на ваш розгорнутий Google Apps Script (Web App URL),
@@ -1149,6 +1210,7 @@ function jsonResponse(obj) {
         // 4. МЕХАНІКА ВІДКРИТТЯ ТА ЗАПЕЧАТУВАННЯ ГОРЛАЧА
         // =====================================================================
         function openHowler() {
+            startAmbientMusic();
             const envelope = document.getElementById('howler-envelope');
             const wrapper = document.getElementById('howler-wrapper');
             const closedStage = document.getElementById('closed-stage');
