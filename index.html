@@ -828,68 +828,47 @@
 
     <script>
         // === ПОСТІЙНА ЧАРІВНА МЕЛОДІЯ ПІСЛЯ ВІДКРИТТЯ ГОРЛАЧА ===
-let ambientCtx = null;
-let isMusicStarted = false;
+        // === ФОНОВИЙ MP3-ТРЕК ПІСЛЯ ВІДКРИТТЯ ГОРЛАЧА ===
 
-function playCelestaNote(freq, duration = 2.8, volume = 0.04) {
-  if (!ambientCtx || ambientCtx.state === 'closed') return;
-  const now = ambientCtx.currentTime;
+const AUDIO_SRC = './John_Williams_-_Hedwigs_Theme_OST_Harry_Potter.mp3'; // замініть на назву вашого MP3-файлу в репозиторії (напр. './music.mp3')
+const AUDIO_VOLUME = 0.35; // гучність від 0.0 (тиша) до 1.0 (максимум)
 
-  const osc = ambientCtx.createOscillator();
-  const harmonic = ambientCtx.createOscillator();
-  const gain = ambientCtx.createGain();
+const ambientAudio = new Audio(AUDIO_SRC);
+ambientAudio.preload = 'auto';
+ambientAudio.loop = true;
+ambientAudio.volume = AUDIO_VOLUME;
 
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, now);
-
-  harmonic.type = 'triangle';
-  harmonic.frequency.setValueAtTime(freq * 2, now);
-
-  const harmGain = ambientCtx.createGain();
-  harmGain.gain.setValueAtTime(0.15, now);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.06);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-  osc.connect(gain);
-  harmonic.connect(harmGain);
-  harmGain.connect(gain);
-  gain.connect(ambientCtx.destination);
-
-  osc.start(now);
-  harmonic.start(now);
-  osc.stop(now + duration + 0.05);
-  harmonic.stop(now + duration + 0.05);
-}
+let isAmbientMusicStarted = false;
 
 function startAmbientMusic() {
-  if (!ambientCtx) {
-    ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (ambientCtx.state === 'suspended') {
-    ambientCtx.resume();
-  }
-  if (isMusicStarted) return;
-
-  isMusicStarted = true;
-  const melody = [
-    493.88, 659.25, 783.99, 739.99, 659.25, 987.77, 880.00, 739.99,
-    659.25, 783.99, 739.99, 587.33, 698.46, 493.88, 0, 0
-  ];
-  let step = 0;
-
-  setInterval(() => {
-    if (!ambientCtx) return;
-    if (ambientCtx.state === 'suspended') {
-      ambientCtx.resume();
+  if (isAmbientMusicStarted) {
+    if (ambientAudio.paused) {
+      ambientAudio.play().catch(() => {});
     }
-    const note = melody[step % melody.length];
-    if (note > 0) {
-      playCelestaNote(note, 2.0, 0.04);
-    }
-    step++;
-  }, 480);
+    return;
+  }
+
+  isAmbientMusicStarted = true;
+  ambientAudio.currentTime = 0;
+
+  const playPromise = ambientAudio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      // Якщо браузер тимчасово заблокував відтворення, дозволяємо повторну спробу при наступному кліку
+      isAmbientMusicStarted = false;
+    });
+  }
+}
+
+// Автоматично перезапускаємо трек, якщо цикл раптом перервався до кінця
+ambientAudio.addEventListener('ended', () => {
+  if (!isAmbientMusicStarted) return;
+  ambientAudio.currentTime = 0;
+  ambientAudio.play().catch(() => {});
+});
+
+function playMagicSound() {
+  startAmbientMusic();
 }
         // =====================================================================
         // 0. ВБУДОВАНА КОНСТАНТА ПІДКЛЮЧЕННЯ ДО GOOGLE ТАБЛИЦІ (SINGLE SOURCE OF TRUTH)
@@ -995,74 +974,6 @@ function jsonResponse(obj) {
         let isSyncing = false;
         let isInitialLoading = false;
         let sessionSheetUrl = '';
-
-        // =====================================================================
-        // 2. МАГІЧНИЙ СИНТЕЗ ЗВУКУ (WEB AUDIO API БЕЗ ЗОВНІШНІХ ФАЙЛІВ)
-        // =====================================================================
-        function playMagicSound(type = 'chime') {
-            if (!soundEnabled) return;
-            try {
-                if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-
-                const now = audioCtx.currentTime;
-
-                if (type === 'open') {
-                    const freqs = [523.25, 659.25, 783.99, 1046.50, 1318.51];
-                    freqs.forEach((f, idx) => {
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(f, now + idx * 0.07);
-                        gain.gain.setValueAtTime(0.001, now + idx * 0.07);
-                        gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.07 + 0.04);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.9);
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
-                        osc.start(now + idx * 0.07);
-                        osc.stop(now + idx * 0.07 + 0.95);
-                    });
-                } else if (type === 'spark') {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(880, now);
-                    osc.frequency.exponentialRampToValueAtTime(1320, now + 0.18);
-                    gain.gain.setValueAtTime(0.07, now);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.36);
-                } else if (type === 'write') {
-                    const freqs = [659.25, 987.77, 1318.51];
-                    freqs.forEach((f, i) => {
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(f, now + i * 0.06);
-                        gain.gain.setValueAtTime(0.07, now + i * 0.06);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.55);
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
-                        osc.start(now + i * 0.06);
-                        osc.stop(now + i * 0.06 + 0.6);
-                    });
-                }
-            } catch (e) {
-                // Ігноруємо помилки автозапуску аудіо
-            }
-        }
-
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
-            if (soundEnabled) playMagicSound('spark');
-        }
 
         // =====================================================================
         // 3. ІНІЦІАЛІЗАЦІЯ ТА СИНХРОНІЗАЦІЯ З GOOGLE ТАБЛИЦЕЮ
