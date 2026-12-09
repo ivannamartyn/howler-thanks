@@ -347,6 +347,21 @@
         .animate-spin-fast {
             animation: spinSlow 0.8s linear infinite;
         }
+        button[onclick*="sync" i],
+        button[onclick*="Sync" i],
+        button[onclick*="openSettingsModal" i],
+        button[onclick*="settings" i],
+        button[onclick*="sound" i],
+        button[onclick*="audio" i],
+        button[onclick*="music" i],
+        #syncBtn,
+        #sheetStatus,
+        #settingsBtn,
+        #settingsModal,
+        #soundBtn,
+        #musicToggleBtn {
+          display: none !important;
+        }
     </style>
 </head>
 <body class="selection:bg-amber-300 selection:text-amber-950">
@@ -382,12 +397,6 @@
             <button id="reseal-btn" onclick="closeHowler()" class="hidden items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-950/80 hover:bg-red-900/90 backdrop-blur-md border border-amber-400/35 text-amber-100 text-xs sm:text-sm font-ui transition cursor-pointer shadow-lg">
                 <span>✉️</span>
                 <span class="hidden sm:inline">Запечатати</span>
-            </button>
-
-            <!-- Перемикач чарівних звуків -->
-            <button id="sound-toggle-btn" onclick="toggleSound()" title="Увімкнути або вимкнути чарівні звуки" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-ui transition cursor-pointer shadow-lg">
-                <span id="sound-icon">🔊</span>
-                <span id="sound-label" class="hidden md:inline">Звук</span>
             </button>
         </div>
     </header>
